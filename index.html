@@ -426,7 +426,12 @@ function rCB(){
   const T=new Date(),mn=[];for(let j=1;j<=N;j++){const d=new Date(T.getFullYear(),T.getMonth()+j,1);mn.push(BLN[d.getMonth()]+' '+d.getFullYear())}
   while(CB.plus.length<N)CB.plus.push(0);while(CB.minus.length<N)CB.minus.push(0);
   mn.forEach((m,j)=>{rc.push(dsr.cair+CB.plus[j]);dj.push(dsr.bahan+dsr.ops+CB.minus[j]);lbl.push(m+' (proyeksi)');pro.push(true)});
-  const M=rc.length,net=rc.map((v,k)=>v-dj[k]),beg=Array(M),end=Array(M),mi=nb-i0-1;
+  const M=rc.length,mi=nb-i0-1,lain=Array(M).fill(0);
+  const pk=['Dana Siaga'].concat(CB.bca?['Dana BCA']:[]).concat(CB.inv?['Investasi']:[]).filter(n=>K[n]);
+  const flow=[];const adaFlow=!!(D.ym&&D.kas.bulan);
+  if(adaFlow)for(let i=i0;i<nb;i++){const ix=D.kas.bulan.indexOf(D.ym[i]);if(ix<0){flow.push(0);continue}flow.push(sum(pk.map(n=>{const m=K[n].m[ix]||[0,0];return (m[0]||0)-(m[1]||0)})))}
+  if(adaFlow)for(let k=0;k<=mi;k++)lain[k]=flow[k]-(rc[k]-dj[k]);
+  const net=rc.map((v,k)=>v-dj[k]+lain[k]),beg=Array(M),end=Array(M);
   end[mi]=ready;for(let k=mi;k>=0;k--){beg[k]=end[k]-net[k];if(k>0)end[k-1]=beg[k]}
   for(let k=mi+1;k<M;k++){beg[k]=end[k-1];end[k]=beg[k]+net[k]}
   const minC=(CB.min!==null&&CB.min!==undefined)?CB.min:Math.round(keluarBln/1e6)*1e6;
@@ -435,13 +440,13 @@ function rCB(){
   const tr=(l,arr,fm,b)=>{const t=document.createElement('tr');const th=document.createElement('td');th.textContent=l;th.style.textAlign='left';if(b)th.style.fontWeight='700';t.appendChild(th);arr.forEach((v,k)=>{const d=document.createElement('td');d.innerHTML=(fm||rp)(v);if(pro[k])d.style.background='rgba(212,175,55,.07)';if(b)d.style.fontWeight='700';t.appendChild(d)});return t};
   const tb=document.createElement('table');const hd=document.createElement('thead'),hr=document.createElement('tr');hr.appendChild(document.createElement('th'));lbl.forEach(l=>{const h=document.createElement('th');h.textContent=l;hr.appendChild(h)});hd.appendChild(hr);tb.appendChild(hd);
   const bd=document.createElement('tbody');
-  bd.appendChild(tr('Cash Receipt',rc,null,true));bd.appendChild(tr('Cash Disbursement',dj,null,true));bd.appendChild(tr('Net Cash Flow',net,neg,true));bd.appendChild(tr('Add: Beginning Cash',beg));bd.appendChild(tr('Ending Cash',end,neg,true));
+  bd.appendChild(tr('Cash Receipt',rc,null,true));bd.appendChild(tr('Cash Disbursement',dj,null,true));if(adaFlow)bd.appendChild(tr('Transfer dana, SHU, dan lain-lain (selisih ke Buku_Kas)',lain,neg));bd.appendChild(tr('Net Cash Flow',net,neg,true));bd.appendChild(tr('Add: Beginning Cash',beg));bd.appendChild(tr('Ending Cash',end,neg,true));
   const mt=document.createElement('tr');const mc=document.createElement('td');mc.style.textAlign='left';mc.textContent='Minimum Cash Balance';mt.appendChild(mc);lbl.forEach(()=>{const d=document.createElement('td');d.textContent=rp(minC);mt.appendChild(d)});bd.appendChild(mt);
   bd.appendChild(tr('Required Total Financing (Notes Payable)',fin,v=>v>0?'<span style="color:#e5736a">'+rp(v)+'</span>':'–',true));bd.appendChild(tr('Excess Cash (Marketable Securities)',exc,neg,true));
   tb.appendChild(bd);const tw2=el('div','tw');tw2.appendChild(tb);c2.appendChild(tw2);
   const kurang=end.findIndex(v=>v<minC);
   const ink=el('div','note');ink.innerHTML=kurang>=0?'<b>Awas:</b> Ending Cash di bawah minimum pada <b>'+lbl[kurang]+'</b>; butuh tambahan dana '+rp(fin[kurang])+'.':'<b>Aman:</b> Ending Cash selalu di atas minimum '+rp(minC)+' sampai '+lbl[M-1]+'.';
-  ink.innerHTML+=' Selisih kecil antara Ending Cash bulan lalu dan saldo asli bisa muncul bila ada transfer antar dana atau pencatatan di luar kategori ini, karena saldo mundur dihitung dari cash sekarang.';c2.appendChild(ink);
+  ink.innerHTML+=' Baris Transfer dana, SHU, dan lain-lain menutup selisih antara data penjualan dan biaya di atas dengan gerak kas asli di Buku_Kas (setoran, penarikan SHU, transfer antar dana, penjualan offline, dsb), sehingga Beginning dan Ending Cash tiap bulan mengikuti saldo asli.';c2.appendChild(ink);
   /* isian */
   const inp=(arr,j)=>{const i=document.createElement('input');i.type='text';i.inputMode='numeric';i.value=arr[j]?num(arr[j]):'';i.placeholder='0';i.style.cssText='width:120px;text-align:right';i.onchange=()=>{arr[j]=cbAngka(i.value);cbSimpan();rCB()};return i};
   const st=el('div','bar');st.style.cssText='display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:12px';
