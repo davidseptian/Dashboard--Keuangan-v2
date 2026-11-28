@@ -206,6 +206,8 @@ function hapusK(){try{localStorage.removeItem(KEYN);sessionStorage.removeItem(KE
   <div class="card" style="margin-top:14px" id="c-cb1"></div>
   <div class="card" style="margin-top:14px" id="c-cb2"></div>
   <div class="card" style="margin-top:14px" id="c-cb3"></div>
+  <div class="card" style="margin-top:14px" id="c-cb4"></div>
+  <div class="card" style="margin-top:14px" id="c-cb5"></div>
 </section>
 
 <section class="tab" id="t-mp">
@@ -374,14 +376,14 @@ function render(){
   const empty=!D;
   ['c-h2','c-h3','c-p2'].forEach(i=>$('#'+i).style.display='');
   ['k-ring','k-lr','k-kas','k-riil','k-cb','k-mp','k-hp','k-pb'].forEach(i=>$('#'+i).replaceChildren());
-  ['c-cb1','c-cb2','c-cb3','c-rl1','c-rl2','c-rl3','c-k0','c-m0','c-r1','c-r2','c-lr1','c-lr2','c-lr3','c-lr4','c-k1','c-k2','c-k3','c-k4','c-m1','c-m2','c-m3','c-rk1','c-rk2','c-rk3','c-rk4','c-h1','c-h2','c-h3','c-h4','c-p1','c-p2','c-p3','c-p4'].forEach(i=>$('#'+i).replaceChildren());
+  ['c-cb1','c-cb2','c-cb3','c-cb4','c-cb5','c-rl1','c-rl2','c-rl3','c-k0','c-m0','c-r1','c-r2','c-lr1','c-lr2','c-lr3','c-lr4','c-k1','c-k2','c-k3','c-k4','c-m1','c-m2','c-m3','c-rk1','c-rk2','c-rk3','c-rk4','c-h1','c-h2','c-h3','c-h4','c-p1','c-p2','c-p3','c-p4'].forEach(i=>$('#'+i).replaceChildren());
   if(empty){$('#k-ring').appendChild(el('div','note','Belum ada data. Klik Sumber data, isi URL dan kunci, lalu Muat.'));$('#foot').textContent='';return}
   rRing();rLR();rRiil();rCB();rKas();rMP();rHP();rPB();rRek();
   $('#foot').textContent='Sumber: Master 2 (Buku_Kas, Order_Pencairan, Penyesuaian_Marketplace, Orders, Biaya) dan HPP Sistem Otomatis. Dashboard ini hanya membaca; input tetap di Master 2.';
 }
 
 /* ===== Cash Budget: cash siap pakai sekarang + proyeksi kas bulan depan ===== */
-const CB_DEF={inv:false,bca:true,mp:true,pot:null,n:3,plus:[],minus:[]};
+const CB_DEF={inv:false,bca:true,mp:true,pot:null,min:null,n:3,plus:[],minus:[]};
 let CB=(()=>{try{return Object.assign({},CB_DEF,JSON.parse(localStorage.getItem('hypotech_cb_v1')||'{}'))}catch(e){return Object.assign({},CB_DEF)}})();
 const cbSimpan=()=>{try{localStorage.setItem('hypotech_cb_v1',JSON.stringify(CB))}catch(e){}};
 const cbAngka=v=>{const x=parseInt(String(v||'').replace(/[^\d-]/g,''),10);return isNaN(x)?0:x};
@@ -394,7 +396,7 @@ function cbDasar(){ /* rata-rata 3 bulan penuh terakhir: dana cair dan pengeluar
   if(shuM&&D.kas.bulan&&D.ym){const ym=idx.map(i=>D.ym[i]),v=ym.map(y=>{const k=D.kas.bulan.indexOf(y);return k<0?0:(shuM[k]||0)});shu=v.length?sum(v)/v.length:null}
   return{idx,label:idx.map(i=>D.bulan[i]),cair,bahan,ops,rasio:om>0?Math.min(1,br/om):null,shu}}
 function rCB(){
-  ['k-cb','c-cb1','c-cb2'].forEach(i=>$('#'+i).replaceChildren());
+  ['k-cb','c-cb1','c-cb2','c-cb4','c-cb5'].forEach(i=>$('#'+i).replaceChildren());
   const K=D.kas.kantong,hpA=hpAda(),H=hpA?D.hp.ringkas:null;
   const ds=kantongSaldo('Dana Siaga'),bca=K['Dana BCA']?kantongSaldo('Dana BCA'):0,iv=kantongSaldo('Investasi');
   const dsr=cbDasar(),rasio=(CB.pot!==null&&CB.pot!==undefined)?CB.pot/100:(dsr.rasio!==null?dsr.rasio:0.75);
@@ -415,33 +417,50 @@ function rCB(){
   const rows=[['Dana Siaga',rp(ds),'selalu dihitung'],['Dana BCA',rp(bca),sw('bca','Hitung',bca)],['Investasi',rp(iv),sw('inv','Hitung sebagai cash siap pakai',iv)],['Dana marketplace menunggu cair',rp(tunggu),sw('mp','Hitung di cash potensial',tunggu)],['Piutang orang + bahan (bisa ditagih)',rp(tag),'tidak dihitung']];
   const tw=el('div','tw');tw.appendChild(table(['Komponen','Saldo','Dihitung?'],rows));cl.appendChild(tw);
   const nt=el('div','note');nt.innerHTML='<b>Investasi</b> default tidak dihitung karena belum tentu bisa dicairkan cepat. Centang bila Anda menganggapnya cash. Saldo diambil dari Buku_Kas (Dana Siaga, Dana BCA, Investasi) dan tab Hutang_Piutang. Pastikan Tarik Catatan SHU sudah dijalankan agar Dana Siaga terkini.';cl.appendChild(nt);
-  /* proyeksi */
-  const N=CB.n===6?6:3,c2=$('#c-cb2');c2.appendChild(el('h3',null,'Proyeksi kas '+N+' bulan ke depan'));
-  c2.appendChild(el('div','d','Dimulai dari cash siap pakai sekarang. Penerimaan = rata-rata dana cair marketplace, pengeluaran = rata-rata bahan, iklan, operasional, dan amal, dari '+(dsr.idx.length?dsr.label.join(', '):'(belum ada bulan penuh)')+'. Dana menunggu cair sudah tercakup di penerimaan rata-rata, jadi tidak ditambahkan lagi. Isi kolom tambahan untuk rencana khusus (bayar hutang, beli aset, piutang kembali).'));
-  if(!dsr.idx.length){c2.appendChild(el('div','note','Belum ada bulan penuh untuk dijadikan dasar. Proyeksi muncul setelah ada minimal satu bulan penuh.'));return}
+  /* struktur cash budget: Cash Receipt, Cash Disbursement, Net Cash Flow, Beginning/Ending Cash, Minimum, Financing, Excess */
+  const N=CB.n===6?6:3,c2=$('#c-cb2'),nb=D.bulan.length,HR=Math.min(6,nb),i0=nb-HR,chs=Object.keys(D.cair||{}),P=D.pnl;
+  c2.appendChild(el('h3',null,'Cash Budget'));
+  c2.appendChild(el('div','d','Bulan realisasi memakai angka asli: Cash Receipt = dana yang benar-benar cair dari marketplace, Cash Disbursement = bahan, bahan pendukung, iklan, operasional, dan amal dari Buku_Kas. Ending Cash bulan terakhir = cash siap pakai sekarang, bulan sebelumnya dihitung mundur. Kolom "Proyeksi" memakai rata-rata '+(dsr.idx.length?dsr.label.join(', '):'(belum ada bulan penuh)')+' ditambah isian Anda.'));
+  const rc=[],dj=[],lbl=[],pro=[];
+  for(let i=i0;i<nb;i++){rc.push(sum(chs.map(c=>(D.cair[c]||[])[i]||0)));dj.push((P.bahan_pokok[i]||0)+(P.pendukung[i]||0)+(P.iklan[i]||0)+(P.ops[i]||0)+(P.amal[i]||0));lbl.push(D.bulan[i]+(BERJALAN()&&i===nb-1?' (berjalan)':''));pro.push(false)}
   const T=new Date(),mn=[];for(let j=1;j<=N;j++){const d=new Date(T.getFullYear(),T.getMonth()+j,1);mn.push(BLN[d.getMonth()]+' '+d.getFullYear())}
   while(CB.plus.length<N)CB.plus.push(0);while(CB.minus.length<N)CB.minus.push(0);
+  mn.forEach((m,j)=>{rc.push(dsr.cair+CB.plus[j]);dj.push(dsr.bahan+dsr.ops+CB.minus[j]);lbl.push(m+' (proyeksi)');pro.push(true)});
+  const M=rc.length,net=rc.map((v,k)=>v-dj[k]),beg=Array(M),end=Array(M),mi=nb-i0-1;
+  end[mi]=ready;for(let k=mi;k>=0;k--){beg[k]=end[k]-net[k];if(k>0)end[k-1]=beg[k]}
+  for(let k=mi+1;k<M;k++){beg[k]=end[k-1];end[k]=beg[k]+net[k]}
+  const minC=(CB.min!==null&&CB.min!==undefined)?CB.min:Math.round(keluarBln/1e6)*1e6;
+  const fin=end.map(v=>Math.max(0,minC-v)),exc=end.map(v=>v-minC);
+  const neg=v=>v<0?'<span style="color:#e5736a">'+rp(v)+'</span>':rp(v);
+  const tr=(l,arr,fm,b)=>{const t=document.createElement('tr');const th=document.createElement('td');th.textContent=l;th.style.textAlign='left';if(b)th.style.fontWeight='700';t.appendChild(th);arr.forEach((v,k)=>{const d=document.createElement('td');d.innerHTML=(fm||rp)(v);if(pro[k])d.style.background='rgba(212,175,55,.07)';if(b)d.style.fontWeight='700';t.appendChild(d)});return t};
+  const tb=document.createElement('table');const hd=document.createElement('thead'),hr=document.createElement('tr');hr.appendChild(document.createElement('th'));lbl.forEach(l=>{const h=document.createElement('th');h.textContent=l;hr.appendChild(h)});hd.appendChild(hr);tb.appendChild(hd);
+  const bd=document.createElement('tbody');
+  bd.appendChild(tr('Cash Receipt',rc,null,true));bd.appendChild(tr('Cash Disbursement',dj,null,true));bd.appendChild(tr('Net Cash Flow',net,neg,true));bd.appendChild(tr('Add: Beginning Cash',beg));bd.appendChild(tr('Ending Cash',end,neg,true));
+  const mt=document.createElement('tr');const mc=document.createElement('td');mc.style.textAlign='left';mc.textContent='Minimum Cash Balance';mt.appendChild(mc);lbl.forEach(()=>{const d=document.createElement('td');d.textContent=rp(minC);mt.appendChild(d)});bd.appendChild(mt);
+  bd.appendChild(tr('Required Total Financing (Notes Payable)',fin,v=>v>0?'<span style="color:#e5736a">'+rp(v)+'</span>':'–',true));bd.appendChild(tr('Excess Cash (Marketable Securities)',exc,neg,true));
+  tb.appendChild(bd);const tw2=el('div','tw');tw2.appendChild(tb);c2.appendChild(tw2);
+  const kurang=end.findIndex(v=>v<minC);
+  const ink=el('div','note');ink.innerHTML=kurang>=0?'<b>Awas:</b> Ending Cash di bawah minimum pada <b>'+lbl[kurang]+'</b>; butuh tambahan dana '+rp(fin[kurang])+'.':'<b>Aman:</b> Ending Cash selalu di atas minimum '+rp(minC)+' sampai '+lbl[M-1]+'.';
+  ink.innerHTML+=' Selisih kecil antara Ending Cash bulan lalu dan saldo asli bisa muncul bila ada transfer antar dana atau pencatatan di luar kategori ini, karena saldo mundur dihitung dari cash sekarang.';c2.appendChild(ink);
+  /* isian */
   const inp=(arr,j)=>{const i=document.createElement('input');i.type='text';i.inputMode='numeric';i.value=arr[j]?num(arr[j]):'';i.placeholder='0';i.style.cssText='width:120px;text-align:right';i.onchange=()=>{arr[j]=cbAngka(i.value);cbSimpan();rCB()};return i};
-  let saldo=ready;const awal=[],akhir=[],neto=[];
-  for(let j=0;j<N;j++){awal.push(saldo);const m=dsr.cair+CB.plus[j]-dsr.bahan-dsr.ops-CB.minus[j];neto.push(m);saldo+=m;akhir.push(saldo)}
-  const R=[['Saldo awal',...awal.map(rp)],['+ Dana cair marketplace (rata-rata)',...mn.map(()=>rp(dsr.cair))],['+ Penerimaan tambahan',...mn.map((_,j)=>inp(CB.plus,j))],
-    ['− Bahan, bahan pendukung, iklan (rata-rata)',...mn.map(()=>rp(-dsr.bahan))],['− Operasional dan amal (rata-rata)',...mn.map(()=>rp(-dsr.ops))],['− Pengeluaran tambahan',...mn.map((_,j)=>inp(CB.minus,j))],
-    ['Arus kas bersih',...neto.map(rp)]];
-  const tot=['Saldo akhir',...akhir.map(rp)];
-  const tw2=el('div','tw');tw2.appendChild(table(['',...mn],R,tot));c2.appendChild(tw2);
-  const neg=akhir.findIndex(v=>v<0);
-  const ink=el('div','note');ink.innerHTML=neg>=0?'<b>Awas:</b> cash diperkirakan habis di <b>'+mn[neg]+'</b> bila pola pengeluaran saat ini berlanjut.':'<b>Aman:</b> cash diperkirakan tetap positif sampai '+mn[N-1]+' ('+rp(akhir[N-1])+'), dengan arus kas rata-rata '+rp(sum(neto)/N)+' per bulan.';
-  if(dsr.shu!==null)ink.innerHTML+=' Pembanding: rata-rata SHU Masuk di Buku_Kas pada bulan dasar yang sama '+rp(dsr.shu)+' per bulan (arus kas bersih di atas seharusnya mendekati angka ini).';c2.appendChild(ink);
-  /* pengaturan */
   const st=el('div','bar');st.style.cssText='display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:12px';
-  const pw=el('span','sub','Estimasi dana bersih dari omzet kotor belum cair');const pi=document.createElement('input');pi.type='text';pi.inputMode='numeric';pi.style.width='64px';pi.value=String(Math.round(rasio*100));pi.onchange=()=>{const v=cbAngka(pi.value);CB.pot=Math.max(1,Math.min(100,v||75));cbSimpan();rCB()};
+  const mi2=document.createElement('input');mi2.type='text';mi2.inputMode='numeric';mi2.style.cssText='width:130px;text-align:right';mi2.value=num(minC);mi2.onchange=()=>{CB.min=cbAngka(mi2.value);cbSimpan();rCB()};
+  const pi=document.createElement('input');pi.type='text';pi.inputMode='numeric';pi.style.width='64px';pi.value=String(Math.round(rasio*100));pi.onchange=()=>{const v=cbAngka(pi.value);CB.pot=Math.max(1,Math.min(100,v||75));cbSimpan();rCB()};
   const hs=document.createElement('select');[[3,'3 bulan'],[6,'6 bulan']].forEach(a=>{const o=document.createElement('option');o.value=a[0];o.textContent=a[1];hs.appendChild(o)});hs.value=String(N);hs.onchange=()=>{CB.n=+hs.value;cbSimpan();rCB()};
   const rs=el('button','btn','Reset pengaturan');rs.onclick=()=>{CB=Object.assign({},CB_DEF,{plus:[],minus:[]});cbSimpan();rCB()};
-  st.appendChild(pw);st.appendChild(pi);st.appendChild(el('span','sub','%'));st.appendChild(el('span','sub','Horizon'));st.appendChild(hs);st.appendChild(rs);c2.appendChild(st);
-  if(dsr.rasio!==null&&CB.pot===null)c2.appendChild(el('div','d','Persentase otomatis dari rasio pendapatan bersih terhadap omzet kotor 3 bulan penuh terakhir ('+Math.round(dsr.rasio*100)+'%).'));
-  card('#c-cb3','Saldo kas akhir per bulan','Saldo bila pola rata-rata berlanjut dan rencana tambahan Anda terjadi. Batang negatif ditampilkan 0; lihat tabel untuk angkanya.',[{n:'Saldo akhir',c:'var(--gold)'}],
-    stackedBars(mn,[{n:'Saldo akhir',c:'var(--gold)',v:akhir.map(v=>Math.max(0,v))}],{fmt:rp,axisFmt:axM,label:'Saldo kas akhir per bulan'}),
-    ()=>table(['Bulan','Saldo awal','Arus kas bersih','Saldo akhir'],mn.map((m,j)=>[m,num(awal[j]),num(neto[j]),num(akhir[j])])));
+  st.appendChild(el('span','sub','Minimum Cash Balance Rp'));st.appendChild(mi2);st.appendChild(el('span','sub','Persen bersih dana menunggu cair'));st.appendChild(pi);st.appendChild(el('span','sub','% · Horizon'));st.appendChild(hs);st.appendChild(rs);c2.appendChild(st);
+  c2.appendChild(el('div','d','Minimum Cash Balance otomatis = pengeluaran tunai rata-rata satu bulan (dibulatkan), ubah sesuai kebijakan Anda.'));
+  const r3=$('#c-cb4');r3.appendChild(el('h3',null,'Rencana khusus bulan proyeksi'));r3.appendChild(el('div','d','Isi penerimaan atau pengeluaran di luar pola rata-rata (bayar hutang, beli aset, piutang kembali, pinjaman). Langsung masuk ke Cash Receipt atau Cash Disbursement di atas.'));
+  const R=[['+ Penerimaan tambahan',...mn.map((_,j)=>inp(CB.plus,j))],['− Pengeluaran tambahan',...mn.map((_,j)=>inp(CB.minus,j))]];
+  const tw3=el('div','tw');tw3.appendChild(table(['',...mn],R));r3.appendChild(tw3);
+  const rd=$('#c-cb5');rd.appendChild(el('h3',null,'Rincian Cash Receipt dan Disbursement'));
+  const RD=[];chs.forEach(c=>RD.push(['Dana cair '+c,...Array.from({length:HR},(_,k)=>rp((D.cair[c]||[])[i0+k]||0)),...mn.map(()=>'')]));
+  [['Bahan pokok','bahan_pokok'],['Bahan pendukung','pendukung'],['Iklan','iklan'],['Operasional','ops'],['Amal','amal']].forEach(a=>RD.push([a[0],...Array.from({length:HR},(_,k)=>rp(P[a[1]][i0+k]||0)),...mn.map(()=>'')]));
+  const tw4=el('div','tw');tw4.appendChild(table(['',...lbl.slice(0,HR),...mn],RD));rd.appendChild(tw4);
+  card('#c-cb3','Ending Cash per bulan','Realisasi dan proyeksi. Batang negatif ditampilkan 0; lihat tabel untuk angkanya.',[{n:'Ending Cash',c:'var(--gold)'}],
+    stackedBars(lbl,[{n:'Ending Cash',c:'var(--gold)',v:end.map(v=>Math.max(0,v))}],{fmt:rp,axisFmt:axM,label:'Ending Cash per bulan'}),
+    ()=>table(['Bulan','Beginning','Net Cash Flow','Ending'],lbl.map((m,k)=>[m,num(beg[k]),num(net[k]),num(end[k])])));
 }
 
 function rRing(){
