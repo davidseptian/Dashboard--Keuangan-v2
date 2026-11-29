@@ -383,7 +383,7 @@ function render(){
 }
 
 /* ===== Cash Budget: cash siap pakai sekarang + proyeksi kas bulan depan ===== */
-const CB_DEF={inv:false,bca:true,mp:true,pot:null,min:null,n:3,plus:[],minus:[]};
+const CBX={};const CB_DEF={inv:false,bca:true,mp:true,pot:null,min:null,n:3,plus:[],minus:[]};
 let CB=(()=>{try{return Object.assign({},CB_DEF,JSON.parse(localStorage.getItem('hypotech_cb_v1')||'{}'))}catch(e){return Object.assign({},CB_DEF)}})();
 const cbSimpan=()=>{try{localStorage.setItem('hypotech_cb_v1',JSON.stringify(CB))}catch(e){}};
 const cbAngka=v=>{const x=parseInt(String(v||'').replace(/[^\d-]/g,''),10);return isNaN(x)?0:x};
@@ -432,15 +432,28 @@ function rCB(){
   if(adaFlow)for(let i=i0;i<nb;i++){const ix=D.kas.bulan.indexOf(D.ym[i]);if(ix<0){flow.push(0);continue}flow.push(sum(pk.map(n=>{const m=K[n].m[ix]||[0,0];return (m[0]||0)-(m[1]||0)})))}
   if(adaFlow)for(let k=0;k<=mi;k++)lain[k]=flow[k]-(rc[k]-dj[k]);
   const net=rc.map((v,k)=>v-dj[k]+lain[k]),beg=Array(M),end=Array(M);
+  const avgA=a=>dsr.idx.length?sum(dsr.idx.map(i=>a[i]||0))/dsr.idx.length:0,Pn=Array(mn.length).fill(0),pad=Array(mn.length).fill(null);
+  const kRc=chs.map(c=>[c,[...Array.from({length:HR},(_,k)=>(D.cair[c]||[])[i0+k]||0),...Pn.map(()=>avgA(D.cair[c]||[]))]]);kRc.push(['Penerimaan tambahan (isian Anda)',[...Array(HR).fill(null),...CB.plus.slice(0,N)]]);
+  const KT=[['Bahan pokok','bahan_pokok'],['Bahan pendukung','pendukung'],['Iklan','iklan'],['Operasional','ops'],['Amal','amal']];
+  const kDj=KT.map(a=>[a[0],[...Array.from({length:HR},(_,k)=>P[a[1]][i0+k]||0),...Pn.map(()=>avgA(P[a[1]]))]]);kDj.push(['Pengeluaran tambahan (isian Anda)',[...Array(HR).fill(null),...CB.minus.slice(0,N)]]);
+  const kLn=[];
+  if(adaFlow){const ixs=Array.from({length:HR},(_,k)=>D.kas.bulan.indexOf(D.ym[i0+k])),agg={};
+    pk.forEach(n=>{[['katM',1,'Masuk'],['katK',-1,'Keluar']].forEach(([f,sg,lb])=>{const src=K[n][f]||{};Object.keys(src).forEach(kt=>{const key=lb+' · '+kt;const a=agg[key]||(agg[key]=Array(HR).fill(0));ixs.forEach((ix,k)=>{if(ix>=0){const o=src[kt];a[k]+=sg*((Array.isArray(o)?o[ix]:(o&&o[D.kas.bulan[ix]]))||0)}})})})});
+    Object.keys(agg).filter(k=>agg[k].some(v=>v)).sort((a,b)=>sum(agg[b].map(Math.abs))-sum(agg[a].map(Math.abs))).forEach(k=>kLn.push([k,[...agg[k],...pad]]));
+    kLn.push(['Dikurangi: sudah dihitung di Cash Receipt dan Disbursement',[...Array.from({length:HR},(_,k)=>-(rc[k]-dj[k])),...pad]]);
+    if(!kLn.length||kLn.length===1)kLn.unshift(['(tidak ada rincian kategori di Buku_Kas)',Array(M).fill(null)])}
   end[mi]=ready;for(let k=mi;k>=0;k--){beg[k]=end[k]-net[k];if(k>0)end[k-1]=beg[k]}
   for(let k=mi+1;k<M;k++){beg[k]=end[k-1];end[k]=beg[k]+net[k]}
   const minC=(CB.min!==null&&CB.min!==undefined)?CB.min:Math.round(keluarBln/1e6)*1e6;
   const fin=end.map(v=>Math.max(0,minC-v)),exc=end.map(v=>v-minC);
   const neg=v=>v<0?'<span style="color:#e5736a">'+rp(v)+'</span>':rp(v);
-  const tr=(l,arr,fm,b)=>{const t=document.createElement('tr');const th=document.createElement('td');th.textContent=l;th.style.textAlign='left';if(b)th.style.fontWeight='700';t.appendChild(th);arr.forEach((v,k)=>{const d=document.createElement('td');d.innerHTML=(fm||rp)(v);if(pro[k])d.style.background='rgba(212,175,55,.07)';if(b)d.style.fontWeight='700';t.appendChild(d)});return t};
+  const tr=(l,arr,fm,b,kids,key)=>{const t=document.createElement('tr');const th=document.createElement('td');th.textContent=l;th.style.textAlign='left';if(b)th.style.fontWeight='700';t.appendChild(th);arr.forEach((v,k)=>{const d=document.createElement('td');d.innerHTML=(fm||rp)(v);if(pro[k])d.style.background='rgba(212,175,55,.07)';if(b)d.style.fontWeight='700';t.appendChild(d)});
+    if(kids&&kids.length){const rows=kids.map(a=>{const r=document.createElement('tr');r.className='cb-kid';const c0=document.createElement('td');c0.textContent=a[0];c0.style.cssText='text-align:left;padding-left:28px;color:var(--muted,#9a9a9a);font-weight:400';r.appendChild(c0);a[1].forEach((v,k)=>{const d=document.createElement('td');d.textContent=v===null||v===undefined||v===''?'':rp(v);d.style.cssText='color:var(--muted,#9a9a9a);font-weight:400'+(v<0?';color:#e5736a':'');if(pro[k])d.style.background='rgba(212,175,55,.04)';r.appendChild(d)});r.style.display=CBX[key]?'':'none';return r});
+      const ic=document.createElement('span');const set=o=>{ic.textContent=o?'▾ ':'▸ ';rows.forEach(r=>r.style.display=o?'':'none')};ic.style.color='var(--gold)';th.style.cursor='pointer';th.prepend(ic);set(!!CBX[key]);th.title='Klik untuk lihat rincian';th.onclick=()=>{CBX[key]=!CBX[key];set(CBX[key])};t._kids=rows}
+    return t};
   const tb=document.createElement('table');const hd=document.createElement('thead'),hr=document.createElement('tr');hr.appendChild(document.createElement('th'));lbl.forEach(l=>{const h=document.createElement('th');h.textContent=l;hr.appendChild(h)});hd.appendChild(hr);tb.appendChild(hd);
   const bd=document.createElement('tbody');
-  bd.appendChild(tr('Cash Receipt',rc,null,true));bd.appendChild(tr('Cash Disbursement',dj,null,true));if(adaFlow)bd.appendChild(tr('Transfer dana, SHU, dan lain-lain (selisih ke Buku_Kas)',lain,neg));bd.appendChild(tr('Net Cash Flow',net,neg,true));bd.appendChild(tr('Add: Beginning Cash',beg));bd.appendChild(tr('Ending Cash',end,neg,true));
+  [tr('Cash Receipt',rc,null,true,kRc,'rc'),tr('Cash Disbursement',dj,null,true,kDj,'dj')].concat(adaFlow?[tr('Transfer dana, SHU, dan lain-lain (selisih ke Buku_Kas)',lain,neg,false,kLn,'ln')]:[]).forEach(r=>{bd.appendChild(r);(r._kids||[]).forEach(k=>bd.appendChild(k))});bd.appendChild(tr('Net Cash Flow',net,neg,true));bd.appendChild(tr('Add: Beginning Cash',beg));bd.appendChild(tr('Ending Cash',end,neg,true));
   const mt=document.createElement('tr');const mc=document.createElement('td');mc.style.textAlign='left';mc.textContent='Minimum Cash Balance';mt.appendChild(mc);lbl.forEach(()=>{const d=document.createElement('td');d.textContent=rp(minC);mt.appendChild(d)});bd.appendChild(mt);
   bd.appendChild(tr('Required Total Financing (Notes Payable)',fin,v=>v>0?'<span style="color:#e5736a">'+rp(v)+'</span>':'–',true));bd.appendChild(tr('Excess Cash (Marketable Securities)',exc,neg,true));
   tb.appendChild(bd);const tw2=el('div','tw');tw2.appendChild(tb);c2.appendChild(tw2);
