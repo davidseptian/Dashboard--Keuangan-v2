@@ -500,23 +500,26 @@ function rMA(){
   for(let k=n-1;k>0;k--){pEnd[k-1]=pEnd[k]-mv(W.ym[k],['Piutang Orang','Piutang Bahan']);hEnd[k-1]=hEnd[k]-mv(W.ym[k],['Hutang Bahan','Hutang Lain'])}
   const pBeg=pEnd.map((_,k)=>k>0?pEnd[k-1]:pEnd[0]-mv(W.ym[0],['Piutang Orang','Piutang Bahan'])),hBeg=hEnd.map((_,k)=>k>0?hEnd[k-1]:hEnd[0]-mv(W.ym[0],['Hutang Bahan','Hutang Lain']));
   const pv=ym=>{const p=ym.split('-').map(Number);return p[1]===1?(p[0]-1)+'-12':p[0]+'-'+('0'+(p[1]-1)).slice(-2)};
+  const K=D.kas.kantong,gerak=(nm,k)=>{const ix=D.kas.bulan.indexOf(W.ym[k]);const m=K[nm]&&ix>=0?(K[nm].m[ix]||[0,0]):[0,0];return (m[0]||0)-(m[1]||0)};
+  const seri=nms=>{const e=Array(n);e[n-1]=sum(nms.map(nm=>K[nm]?kantongSaldo(nm):0));for(let k=n-1;k>0;k--)e[k-1]=e[k]-sum(nms.map(nm=>gerak(nm,k)));const b=e.map((_,k)=>k>0?e[k-1]:e[0]-sum(nms.map(nm=>gerak(nm,0))));return{b,e}};
+  const CS=seri(['Dana Siaga','Dana BCA']),IV=seri(['Investasi']);
   const iB=[],iE=[];W.ym.forEach(ym=>{const r=inv[ym],q=inv[pv(ym)];iE.push(r?r.akhir:null);iB.push(q?q.akhir:(r&&r.awal!==null&&r.awal!==undefined?r.awal:null))});
-  const mB=W.ym.map((_,k)=>iB[k]===null?null:W.beg[k]+iB[k]+pBeg[k]-hBeg[k]),mE=W.ym.map((_,k)=>iE[k]===null?null:W.end[k]+iE[k]+pEnd[k]-hEnd[k]);
+  const mB=W.ym.map((_,k)=>iB[k]===null?null:CS.b[k]+IV.b[k]+iB[k]+pBeg[k]-hBeg[k]),mE=W.ym.map((_,k)=>iE[k]===null?null:CS.e[k]+IV.e[k]+iE[k]+pEnd[k]-hEnd[k]);
   const last=n-1,ada=(D.inventori||[]).length>0,invT=ada?D.inventori[D.inventori.length-1]:null;
-  addK(kb,'Modal awal bulan ini',mB[last]===null?'–':rp(mB[last]),mB[last]===null?'isi inventory bulan lalu di Pusat Input':'cash + inventory + piutang − hutang, di awal '+W.lbl[last]);
-  addK(kb,'Cash siap pakai sekarang',rp(W.end[last]),'sama dengan tab Cash Budget');
+  addK(kb,'Modal awal bulan ini',mB[last]===null?'–':rp(mB[last]),mB[last]===null?'isi inventory bulan lalu di Pusat Input':'cash + investasi + inventory + piutang − hutang, di awal '+W.lbl[last]);
+  addK(kb,'Cash dan investasi sekarang',rp(CS.e[last]+IV.e[last]),'cash (Dana Siaga + Dana BCA) '+jt(CS.e[last])+' · investasi '+jt(IV.e[last]));
   addK(kb,'Inventory material terakhir',invT?rp(invT.akhir):'–',invT?'akhir '+invT.bulan:'belum ada isian');
   addK(kb,'Piutang (orang + bahan)',R?rp(P0):'–','uang Hypospot yang ada di pihak lain');
   addK(kb,'Hutang Hypospot',R?rp(H0):'–','hutang bahan + hutang lain');
-  addK(kb,'Modal sekarang',invT?rp(W.end[last]+invT.akhir+P0-H0):'–','cash + inventory terakhir + piutang − hutang');
+  addK(kb,'Modal sekarang',invT?rp(CS.e[last]+IV.e[last]+invT.akhir+P0-H0):'–','cash + investasi + inventory terakhir + piutang − hutang');
   c1.appendChild(el('h3',null,'Modal awal dan akhir bulan'));
-  c1.appendChild(el('div','d','Modal = cash siap pakai + inventory material + piutang − hutang. Cash dari tab Cash Budget, inventory dari isian bulanan di Pusat Input, piutang dan hutang dari Hutang_Piutang (saldo bulan lalu dihitung mundur dari saldo sekarang). Barang jadi belum dihitung karena stoknya belum dicatat di Master 1.'));
+  c1.appendChild(el('div','d','Modal = cash (Dana Siaga + Dana BCA) + investasi + inventory material + piutang − hutang. Cash dan investasi dari saldo Buku_Kas (tidak terpengaruh centang di Cash Budget), inventory dari isian bulanan di Pusat Input, piutang dan hutang dari Hutang_Piutang (saldo bulan lalu dihitung mundur dari saldo sekarang). Barang jadi belum dihitung karena stoknya belum dicatat di Master 1.'));
   if(!ada)c1.appendChild(el('div','note','<b>Belum ada isian inventory.</b> Buka Pusat Input › Inventory Bulanan, isi Nilai awal dan Nilai akhir bulan pertama, lalu muat ulang dashboard ini.'.replace(/<[^>]+>/g,'')));
   const f=a=>a.map(v=>v===null?'–':rp(v)),sel=(a,b)=>a.map((v,k)=>v===null||b[k]===null?'–':rp(b[k]-v));
-  const rows=[['Cash siap pakai awal bulan',...W.beg.map(rp)],['+ Inventory material awal bulan',...f(iB)],['+ Piutang awal bulan',...pBeg.map(rp)],['− Hutang awal bulan',...hBeg.map(rp)],['Modal awal bulan',...f(mB)],
-    ['Cash siap pakai akhir bulan',...W.end.map(rp)],['+ Inventory material akhir bulan',...f(iE)],['+ Piutang akhir bulan',...pEnd.map(rp)],['− Hutang akhir bulan',...hEnd.map(rp)],['Modal akhir bulan',...f(mE)]];
+  const rows=[['Cash awal bulan (Dana Siaga + BCA)',...CS.b.map(rp)],['+ Investasi awal bulan',...IV.b.map(rp)],['+ Inventory material awal bulan',...f(iB)],['+ Piutang awal bulan',...pBeg.map(rp)],['− Hutang awal bulan',...hBeg.map(rp)],['Modal awal bulan',...f(mB)],
+    ['Cash akhir bulan (Dana Siaga + BCA)',...CS.e.map(rp)],['+ Investasi akhir bulan',...IV.e.map(rp)],['+ Inventory material akhir bulan',...f(iE)],['+ Piutang akhir bulan',...pEnd.map(rp)],['− Hutang akhir bulan',...hEnd.map(rp)],['Modal akhir bulan',...f(mE)]];
   const tot=['Perubahan modal selama bulan',...mB.map((v,k)=>v===null||mE[k]===null?'–':rp(mE[k]-v))];
-  const tw=el('div','tw');tw.appendChild(table(['',...W.lbl.map((l,k)=>l+(k===last&&BERJALAN()?' (berjalan)':''))],rows,tot));c1.appendChild(tw);
+  const tw=el('div','tw');tw.appendChild(table(['',...W.lbl],rows,tot));c1.appendChild(tw);
   if(R&&!bl.length)c1.appendChild(el('div','note','Riwayat Hutang_Piutang per bulan belum ada, jadi piutang dan hutang bulan lalu dianggap sama dengan saldo sekarang.'));
   const ser=mE.map(v=>v===null?0:Math.max(0,v));
   if(mE.some(v=>v!==null))card('#c-ma2','Modal akhir bulan','Bulan tanpa isian inventory ditampilkan 0.',[{n:'Modal akhir',c:'var(--gold)'}],
